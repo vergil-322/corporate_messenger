@@ -50,7 +50,8 @@
 
         .container {
             display: flex;
-            min-height: calc(100vh - 110px);
+            height: calc(100vh - 112px);
+            min-height: 450px;
         }
 
         .sidebar {
@@ -59,6 +60,7 @@
             background: white;
             border-right: 1px solid #ddd;
             padding: 20px;
+            overflow-y: auto;
         }
 
         .sidebar h3 {
@@ -114,25 +116,33 @@
         .chat-area {
             flex: 1;
             min-width: 0;
+            min-height: 0;
             padding: 20px;
             display: flex;
             flex-direction: column;
         }
 
         .chat-title {
-            margin: 0 0 15px;
+            margin: 0;
             padding-bottom: 15px;
             border-bottom: 1px solid #ddd;
         }
 
+        .connection-status {
+            font-size: 12px;
+            color: #777;
+            padding: 8px 0;
+            min-height: 30px;
+        }
+
         .messages {
             flex: 1;
-            min-height: 300px;
+            min-height: 0;
             display: flex;
             flex-direction: column;
             gap: 12px;
             overflow-y: auto;
-            padding-bottom: 20px;
+            padding: 15px 0 20px;
         }
 
         .message {
@@ -211,6 +221,10 @@
             color: #777;
         }
 
+        button:hover {
+            opacity: 0.9;
+        }
+
         @media (max-width: 700px) {
             .header {
                 flex-wrap: wrap;
@@ -222,16 +236,20 @@
 
             .container {
                 flex-direction: column;
+                height: auto;
+                min-height: calc(100vh - 112px);
             }
 
             .sidebar {
                 width: 100%;
+                max-height: 280px;
                 border-right: none;
                 border-bottom: 1px solid #ddd;
             }
 
             .chat-area {
-                min-height: 450px;
+                height: 500px;
+                min-height: 400px;
             }
 
             .message {
@@ -317,6 +335,7 @@
                 {% empty %}
                     <p>Другие сотрудники не найдены.</p>
                 {% endfor %}
+
             </section>
 
         </aside>
@@ -333,7 +352,21 @@
                     {% endfor %}
                 </h3>
 
-                <div class="messages">
+                <div
+                    class="connection-status"
+                    id="connection-status"
+                    aria-live="polite"
+                >
+                    Переписка загружена
+                </div>
+
+                <div
+                    class="messages"
+                    id="messages"
+                    role="log"
+                    aria-label="История переписки"
+                    data-api-url="{% url 'chat_messages_api' selected_chat.id %}"
+                >
 
                     {% for message in chat_messages %}
 
@@ -412,6 +445,163 @@
     <footer class="footer">
         Разработчик: Глухов Вячеслав Игоревич
     </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const messagesContainer =
+                document.getElementById('messages');
+
+            const statusElement =
+                document.getElementById('connection-status');
+
+            if (!messagesContainer) {
+                return;
+            }
+
+            const apiUrl = messagesContainer.dataset.apiUrl;
+
+            let lastResponse = null;
+            let isLoading = false;
+
+            function createMessageElement(message) {
+                const messageBox =
+                    document.createElement('div');
+
+                messageBox.className =
+                    message.is_own
+                        ? 'message own'
+                        : 'message';
+
+                const sender =
+                    document.createElement('div');
+
+                sender.className = 'message-sender';
+                sender.textContent = message.sender;
+
+                const text =
+                    document.createElement('div');
+
+                text.className = 'message-text';
+                text.textContent = message.text;
+
+                const time =
+                    document.createElement('div');
+
+                time.className = 'message-time';
+                time.textContent = message.created_at;
+
+                messageBox.appendChild(sender);
+                messageBox.appendChild(text);
+                messageBox.appendChild(time);
+
+                return messageBox;
+            }
+
+            function displayMessages(messages) {
+                const distanceFromBottom =
+                    messagesContainer.scrollHeight -
+                    messagesContainer.scrollTop -
+                    messagesContainer.clientHeight;
+
+                const shouldScroll =
+                    lastResponse === null ||
+                    distanceFromBottom < 100;
+
+                const fragment =
+                    document.createDocumentFragment();
+
+                if (messages.length === 0) {
+                    const empty =
+                        document.createElement('div');
+
+                    empty.className = 'empty-state';
+                    empty.textContent =
+                        'Сообщений пока нет. Напишите первое сообщение.';
+
+                    fragment.appendChild(empty);
+                } else {
+                    messages.forEach(function (message) {
+                        fragment.appendChild(
+                            createMessageElement(message)
+                        );
+                    });
+                }
+
+                messagesContainer.replaceChildren(fragment);
+
+                if (shouldScroll) {
+                    messagesContainer.scrollTop =
+                        messagesContainer.scrollHeight;
+                }
+            }
+
+            async function updateMessages() {
+                if (isLoading || document.hidden) {
+                    return;
+                }
+
+                isLoading = true;
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        cache: 'no-store'
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(
+                            'Ошибка получения сообщений'
+                        );
+                    }
+
+                    const data = await response.json();
+
+                    if (!Array.isArray(data.messages)) {
+                        throw new Error(
+                            'Неверный формат ответа сервера'
+                        );
+                    }
+
+                    const currentResponse =
+                        JSON.stringify(data.messages);
+
+                    if (currentResponse !== lastResponse) {
+                        displayMessages(data.messages);
+                        lastResponse = currentResponse;
+                    }
+
+                    statusElement.textContent =
+                        'Сообщения обновляются автоматически';
+
+                } catch (error) {
+                    statusElement.textContent =
+                        'Не удалось обновить сообщения. Повторная попытка через 3 секунды.';
+
+                    console.error(error);
+
+                } finally {
+                    isLoading = false;
+                }
+            }
+
+            messagesContainer.scrollTop =
+                messagesContainer.scrollHeight;
+
+            updateMessages();
+
+            setInterval(updateMessages, 3000);
+
+            document.addEventListener(
+                'visibilitychange',
+                function () {
+                    if (!document.hidden) {
+                        updateMessages();
+                    }
+                }
+            );
+        });
+    </script>
 
 </body>
 </html>

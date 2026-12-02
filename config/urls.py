@@ -2,10 +2,15 @@
 from django.contrib import admin
 from django.urls import path
 from django.contrib.auth.views import LoginView, LogoutView
-from chats.views import home
+
+from chats.views import home, chat_messages_api
+
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path(
+        'admin/',
+        admin.site.urls
+    ),
 
     path(
         'login/',
@@ -18,9 +23,21 @@ urlpatterns = [
 
     path(
         'logout/',
-        LogoutView.as_view(next_page='login'),
+        LogoutView.as_view(
+            next_page='login'
+        ),
         name='logout'
     ),
 
-    path('', home, name='home'),
+    path(
+        'api/chats/<int:chat_id>/messages/',
+        chat_messages_api,
+        name='chat_messages_api'
+    ),
+
+    path(
+        '',
+        home,
+        name='home'
+    ),
 ]

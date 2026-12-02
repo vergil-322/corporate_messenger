@@ -2,8 +2,15 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.shortcuts import render, redirect
+from django.http import JsonResponse
+from django.shortcuts import (
+    render,
+    redirect,
+    get_object_or_404
+)
 from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_GET
 
 from .models import Chat, ChatParticipant, Message
 
@@ -14,11 +21,9 @@ User = get_user_model()
 @login_required(login_url='login')
 def home(request):
 
-    # Обработка действий пользователя
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        # Создание личной переписки
         if action == 'create_chat':
             user_id = request.POST.get('user_id', '')
 
@@ -76,7 +81,6 @@ def home(request):
                         f"{reverse('home')}?chat={chat.pk}"
                     )
 
-        # Отправка сообщения
         elif action == 'send_message':
             chat_id = request.POST.get('chat_id', '')
             text = request.POST.get('text', '').strip()
@@ -101,14 +105,12 @@ def home(request):
 
         return redirect('home')
 
-    # Список сотрудников
     employees = User.objects.filter(
         is_active=True
     ).exclude(
         pk=request.user.pk
     ).order_by('first_name', 'username')
 
-    # Чаты текущего пользователя
     chats = Chat.objects.filter(
         participants__user=request.user
     ).distinct().prefetch_related(
@@ -140,7 +142,6 @@ def home(request):
             'is_group': chat.is_group
         })
 
-    # Выбор активного чата
     selected_chat = None
     chat_messages = []
 
@@ -156,7 +157,6 @@ def home(request):
             pk=chat_list[0]['id']
         ).first()
 
-    # Загрузка истории переписки
     if selected_chat:
         recent_messages = selected_chat.messages.select_related(
             'sender'
@@ -170,3 +170,50 @@ def home(request):
         'selected_chat': selected_chat,
         'chat_messages': chat_messages,
     })
+
+
+@login_required(login_url='login')
+@require_GET
+def chat_messages_api(request, chat_id):
+
+    chat = get_object_or_404(
+        Chat,
+        pk=chat_id,
+        participants__user=request.user
+    )
+
+    recent_messages = list(
+        chat.messages.select_related(
+            'sender'
+        ).order_by('-created_at')[:100]
+    )
+
+    recent_messages.reverse()
+
+    messages_data = []
+
+    for message in recent_messages:
+        sender_name = (
+            message.sender.get_full_name()
+            or message.sender.username
+        )
+
+        messages_data.append({
+            'id': message.pk,
+            'sender': sender_name,
+            'text': message.text,
+            'created_at': timezone.localtime(
+                message.created_at
+            ).strftime('%d.%m.%Y %H:%M'),
+            'is_own': (
+                message.sender_id == request.user.pk
+            )
+        })
+
+    response = JsonResponse({
+        'messages': messages_data
+    })
+
+    response['Cache-Control'] = 'no-store'
+
+    return response
