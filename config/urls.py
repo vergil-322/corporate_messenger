@@ -10,6 +10,7 @@ from chats.views import (
 )
 
 from chats.export_history import export_chat_history
+from chats.cabinet import cabinet
 
 
 urlpatterns = [
@@ -51,6 +52,12 @@ urlpatterns = [
         'chats/<int:chat_id>/export/<str:file_format>/',
         export_chat_history,
         name='export_chat_history'
+    ),
+
+    path(
+        'cabinet/<str:section>/',
+        cabinet,
+        name='cabinet'
     ),
 
     path(

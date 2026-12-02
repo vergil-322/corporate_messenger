@@ -37,14 +37,19 @@
             display: flex;
             align-items: center;
             gap: 15px;
+            flex-wrap: wrap;
         }
 
+        .cabinet-button,
         .logout-button {
+            display: inline-block;
             padding: 10px 15px;
             border: none;
             border-radius: 5px;
             background: white;
             color: #253858;
+            text-decoration: none;
+            font-size: 14px;
             cursor: pointer;
         }
 
@@ -291,7 +296,8 @@
             color: #777;
         }
 
-        button:hover {
+        button:hover,
+        .cabinet-button:hover {
             opacity: 0.9;
         }
 
@@ -350,6 +356,13 @@
                 {{ request.user.get_full_name|default:request.user.username }}
             </span>
 
+            <a
+                href="{% url 'cabinet' section='profile' %}"
+                class="cabinet-button"
+            >
+                Личный кабинет
+            </a>
+
             <form action="{% url 'logout' %}" method="post">
                 {% csrf_token %}
                 <button type="submit" class="logout-button">
@@ -383,7 +396,6 @@
 
                 {% for employee in employees %}
                     <div class="employee">
-
                         <span class="employee-name">
                             {{ employee.get_full_name|default:employee.username }}
                         </span>
@@ -460,7 +472,6 @@
                 {% else %}
 
                     {% for user_group in request.user.groups.all %}
-
                         {% if user_group.name == 'Администратор' or user_group.name == 'Руководитель' %}
 
                             <div class="chat-tools">
@@ -480,7 +491,6 @@
                             </div>
 
                         {% endif %}
-
                     {% endfor %}
 
                 {% endif %}
@@ -527,7 +537,6 @@
                             <div class="message-time">
                                 {{ message.created_at|date:"d.m.Y H:i" }}
                             </div>
-
                         </div>
 
                     {% empty %}
@@ -538,7 +547,6 @@
                         </div>
 
                     {% endfor %}
-
                 </div>
 
                 <form
@@ -584,13 +592,9 @@
 
                     </div>
 
-                    <button
-                        type="submit"
-                        class="send-button"
-                    >
+                    <button type="submit" class="send-button">
                         Отправить
                     </button>
-
                 </form>
 
             {% else %}
@@ -662,7 +666,6 @@
                     attachmentList.className = 'attachment-list';
 
                     message.attachments.forEach(function (attachment) {
-
                         const link = document.createElement('a');
                         link.className = 'attachment-link';
                         link.href = attachment.url;
@@ -704,7 +707,6 @@
                         'Сообщений пока нет. Напишите первое сообщение.';
 
                     fragment.appendChild(empty);
-
                 } else {
                     messages.forEach(function (message) {
                         fragment.appendChild(

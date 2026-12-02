@@ -1,0 +1,566 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} — Корпоративный мессенджер</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f5f8;
+            color: #253858;
+        }
+
+        .header {
+            background: #253858;
+            color: white;
+            padding: 18px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .header-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logout-button {
+            padding: 9px 15px;
+            border: none;
+            border-radius: 5px;
+            background: white;
+            color: #253858;
+            cursor: pointer;
+        }
+
+        .layout {
+            display: flex;
+            min-height: calc(100vh - 120px);
+        }
+
+        .sidebar {
+            width: 270px;
+            flex-shrink: 0;
+            background: white;
+            border-right: 1px solid #ddd;
+            padding: 24px 16px;
+        }
+
+        .sidebar-title {
+            font-size: 18px;
+            margin: 0 0 20px;
+        }
+
+        .menu-link {
+            display: block;
+            text-decoration: none;
+            color: #253858;
+            padding: 13px 15px;
+            border-radius: 6px;
+            margin-bottom: 7px;
+        }
+
+        .menu-link:hover {
+            background: #edf1f6;
+        }
+
+        .menu-link.active {
+            background: #dce5f3;
+            font-weight: bold;
+        }
+
+        .content {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .breadcrumbs {
+            margin-bottom: 18px;
+            color: #65748a;
+            font-size: 13px;
+        }
+
+        .breadcrumbs a {
+            color: #253858;
+            text-decoration: none;
+        }
+
+        .page-title {
+            font-size: 25px;
+            margin: 0 0 24px;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid #e1e5ea;
+            border-radius: 9px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            display: flex;
+            gap: 20px;
+            padding: 13px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            width: 190px;
+            flex-shrink: 0;
+            color: #67758a;
+        }
+
+        .info-value {
+            flex: 1;
+            overflow-wrap: anywhere;
+        }
+
+        .item {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .item:first-child {
+            padding-top: 0;
+        }
+
+        .item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .item-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .item-text {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            margin: 8px 0;
+            line-height: 1.5;
+        }
+
+        .item-meta {
+            color: #778396;
+            font-size: 12px;
+            margin-top: 7px;
+        }
+
+        .action-link {
+            display: inline-block;
+            margin-top: 9px;
+            color: #253858;
+            font-size: 14px;
+        }
+
+        .empty-state {
+            color: #778396;
+        }
+
+        .feedback-form label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .feedback-form input,
+        .feedback-form textarea {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd3db;
+            border-radius: 6px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        }
+
+        .feedback-form textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .form-field {
+            margin-bottom: 20px;
+        }
+
+        .form-error {
+            color: #a32626;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .submit-button {
+            background: #253858;
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .notice {
+            background: #edf4ed;
+            color: #285d35;
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .footer {
+            padding: 14px;
+            text-align: center;
+            background: white;
+            border-top: 1px solid #ddd;
+            color: #778396;
+            font-size: 12px;
+        }
+
+        @media (max-width: 750px) {
+            .header {
+                flex-wrap: wrap;
+            }
+
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #ddd;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .info-row {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .info-label {
+                width: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-title">
+            Корпоративный мессенджер
+        </div>
+
+        <div class="header-user">
+            <span>
+                {{ request.user.get_full_name|default:request.user.username }}
+            </span>
+
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="logout-button">
+                    Выйти
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="layout">
+
+        <aside class="sidebar">
+            <h2 class="sidebar-title">Личный кабинет</h2>
+
+            <a
+                href="{% url 'home' %}"
+                class="menu-link"
+            >
+                Перейти к перепискам
+            </a>
+
+            {% for key, title in sections %}
+                <a
+                    href="{% url 'cabinet' section=key %}"
+                    class="menu-link {% if section == key %}active{% endif %}"
+                >
+                    {{ title }}
+                </a>
+            {% endfor %}
+        </aside>
+
+        <main class="content">
+
+            <div class="breadcrumbs">
+                <a href="{% url 'home' %}">Главная</a>
+                /
+                <a href="{% url 'cabinet' section='profile' %}">
+                    Личный кабинет
+                </a>
+                /
+                {{ page_title }}
+            </div>
+
+            <h1 class="page-title">{{ page_title }}</h1>
+
+            {% if messages %}
+                {% for notice in messages %}
+                    <div class="notice">
+                        {{ notice }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if section == 'profile' %}
+
+                <div class="panel">
+
+                    <div class="info-row">
+                        <div class="info-label">Имя сотрудника</div>
+                        <div class="info-value">
+                            {{ request.user.get_full_name|default:request.user.username }}
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <div class="info-label">Логин</div>
+                        <div class="info-value">
+                            {{ request.user.username }}
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <div class="info-label">Электронная почта</div>
+                        <div class="info-value">
+                            {{ request.user.email|default:"Не указана" }}
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <div class="info-label">Подразделение</div>
+                        <div class="info-value">
+                            {% if employee_profile and employee_profile.department %}
+                                {{ employee_profile.department.name }}
+                            {% else %}
+                                Не указано
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <div class="info-label">Должность</div>
+                        <div class="info-value">
+                            {% if employee_profile and employee_profile.position %}
+                                {{ employee_profile.position }}
+                            {% else %}
+                                Не указана
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <div class="info-label">Роль</div>
+                        <div class="info-value">
+                            {% for group in user_groups %}
+                                {{ group.name }}{% if not forloop.last %}, {% endif %}
+                            {% empty %}
+                                Не назначена
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                </div>
+
+            {% elif section == 'chats' %}
+
+                <div class="panel">
+                    {% for chat in chat_rows %}
+
+                        <div class="item">
+                            <div class="item-title">
+                                {{ chat.name }}
+                            </div>
+
+                            <div class="item-meta">
+                                Создан: {{ chat.created_at|date:"d.m.Y H:i" }}
+                            </div>
+
+                            <a
+                                class="action-link"
+                                href="{% url 'home' %}?chat={{ chat.id }}"
+                            >
+                                Открыть переписку
+                            </a>
+                        </div>
+
+                    {% empty %}
+                        <p class="empty-state">
+                            У вас пока нет переписок.
+                        </p>
+                    {% endfor %}
+                </div>
+
+            {% elif section == 'messages' %}
+
+                <div class="panel">
+                    {% for message in sent_messages %}
+
+                        <div class="item">
+                            <div class="item-title">
+                                Сообщение №{{ message.id }}
+                            </div>
+
+                            <div class="item-text">
+                                {{ message.text|default:"Сообщение с вложением" }}
+                            </div>
+
+                            <div class="item-meta">
+                                {{ message.created_at|date:"d.m.Y H:i" }}
+                            </div>
+
+                            {% if message.chat %}
+                                <a
+                                    class="action-link"
+                                    href="{% url 'home' %}?chat={{ message.chat.id }}"
+                                >
+                                    Перейти к переписке
+                                </a>
+                            {% endif %}
+                        </div>
+
+                    {% empty %}
+                        <p class="empty-state">
+                            Вы пока не отправляли сообщения.
+                        </p>
+                    {% endfor %}
+                </div>
+
+            {% elif section == 'files' %}
+
+                <div class="panel">
+                    {% for attachment in my_files %}
+
+                        <div class="item">
+                            <div class="item-title">
+                                {{ attachment.file.name }}
+                            </div>
+
+                            <div class="item-meta">
+                                Загружен:
+                                {{ attachment.uploaded_at|date:"d.m.Y H:i" }}
+                            </div>
+
+                            <a
+                                class="action-link"
+                                href="{% url 'download_attachment' attachment.id %}"
+                            >
+                                Скачать файл
+                            </a>
+
+                            {% if attachment.message.chat %}
+                                <div>
+                                    <a
+                                        class="action-link"
+                                        href="{% url 'home' %}?chat={{ attachment.message.chat.id }}"
+                                    >
+                                        Открыть переписку
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                    {% empty %}
+                        <p class="empty-state">
+                            Вы пока не отправляли файлы.
+                        </p>
+                    {% endfor %}
+                </div>
+
+            {% elif section == 'feedback' %}
+
+                <div class="panel">
+
+                    <p>
+                        Здесь можно отправить обращение
+                        администратору мессенджера.
+                    </p>
+
+                    <form method="post" class="feedback-form">
+                        {% csrf_token %}
+
+                        <div class="form-field">
+                            <label for="id_name">Имя</label>
+                            {{ feedback_form.name }}
+
+                            {% for error in feedback_form.name.errors %}
+                                <div class="form-error">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-field">
+                            <label for="id_email">
+                                Электронная почта
+                            </label>
+                            {{ feedback_form.email }}
+
+                            {% for error in feedback_form.email.errors %}
+                                <div class="form-error">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-field">
+                            <label for="id_message">
+                                Текст обращения
+                            </label>
+                            {{ feedback_form.message }}
+
+                            {% for error in feedback_form.message.errors %}
+                                <div class="form-error">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="submit-button"
+                        >
+                            Отправить обращение
+                        </button>
+                    </form>
+
+                </div>
+
+            {% endif %}
+
+        </main>
+
+    </div>
+
+    <footer class="footer">
+        Разработчик: Глухов Вячеслав Игоревич
+    </footer>
+
+</body>
+</html>
