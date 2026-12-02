@@ -1,0 +1,88 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в корпоративный мессенджер</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .login-box {
+            width: 350px;
+            padding: 30px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px #00000015;
+        }
+
+        h2 {
+            text-align: center;
+            color: #253858;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+        }
+
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background: #253858;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .error {
+            color: #c62828;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h2>Корпоративный мессенджер</h2>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <label for="id_username">Логин</label>
+            <input type="text" name="username"
+                   id="id_username" required autofocus>
+
+            <label for="id_password">Пароль</label>
+            <input type="password" name="password"
+                   id="id_password" required>
+
+            {% if form.errors %}
+                <p class="error">
+                    Неверный логин или пароль.
+                </p>
+            {% endif %}
+
+            <button type="submit">Войти</button>
+        </form>
+    </div>
+</body>
+</html>
