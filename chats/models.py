@@ -3,6 +3,57 @@ from django.db import models
 from django.conf import settings
 
 
+class Department(models.Model):
+    name = models.CharField(
+        max_length=150,
+        unique=True,
+        verbose_name='Название подразделения'
+    )
+
+    description = models.TextField(
+        blank=True,
+        verbose_name='Описание'
+    )
+
+    class Meta:
+        verbose_name = 'Подразделение'
+        verbose_name_plural = 'Подразделения'
+
+    def __str__(self):
+        return self.name
+
+
+class EmployeeProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='employee_profile',
+        verbose_name='Пользователь'
+    )
+
+    department = models.ForeignKey(
+        Department,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='employees',
+        verbose_name='Подразделение'
+    )
+
+    position = models.CharField(
+        max_length=150,
+        blank=True,
+        verbose_name='Должность'
+    )
+
+    class Meta:
+        verbose_name = 'Профиль сотрудника'
+        verbose_name_plural = 'Профили сотрудников'
+
+    def __str__(self):
+        return self.user.get_full_name() or self.user.username
+
+
 class Chat(models.Model):
     title = models.CharField(
         max_length=150,
