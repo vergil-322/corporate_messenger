@@ -11,6 +11,7 @@ from chats.views import (
 
 from chats.export_history import export_chat_history
 from chats.cabinet import cabinet
+from chats.public_pages import public_page
 
 
 urlpatterns = [
@@ -58,6 +59,12 @@ urlpatterns = [
         'cabinet/<str:section>/',
         cabinet,
         name='cabinet'
+    ),
+
+    path(
+        'info/<slug:slug>/',
+        public_page,
+        name='public_page'
     ),
 
     path(
