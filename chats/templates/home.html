@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Корпоративный мессенджер</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f5f8;
+        }
+
+        .header {
+            background: #253858;
+            color: white;
+            padding: 20px;
+            font-size: 22px;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 66px);
+        }
+
+        .sidebar {
+            width: 300px;
+            background: white;
+            border-right: 1px solid #ddd;
+            padding: 20px;
+        }
+
+        .chat {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .messages {
+            flex: 1;
+        }
+
+        .message-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .message-input input {
+            flex: 1;
+            padding: 12px;
+        }
+
+        .message-input button {
+            padding: 12px 20px;
+            background: #253858;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        Корпоративный мессенджер
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <h3>Сотрудники</h3>
+            <p>Иван Иванов</p>
+            <p>Анна Смирнова</p>
+            <p>Отдел разработки</p>
+        </div>
+
+        <div class="chat">
+            <h3>Переписка</h3>
+
+            <div class="messages">
+                <p><strong>Иван Иванов:</strong> Добрый день!</p>
+                <p><strong>Анна Смирнова:</strong> Здравствуйте!</p>
+            </div>
+
+            <div class="message-input">
+                <input type="text" placeholder="Введите сообщение...">
+                <button type="button">Отправить</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
