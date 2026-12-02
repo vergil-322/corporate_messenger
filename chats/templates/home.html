@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Корпоративный мессенджер</title>
 
     <style>
@@ -177,16 +178,42 @@
             text-align: right;
         }
 
+        .attachment-list {
+            margin-top: 8px;
+        }
+
+        .attachment-link {
+            display: block;
+            margin-top: 7px;
+            padding: 9px;
+            border-radius: 5px;
+            background: rgba(37, 56, 88, 0.08);
+            color: #253858;
+            text-decoration: none;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .attachment-link:hover {
+            text-decoration: underline;
+        }
+
         .message-form {
             display: flex;
             gap: 10px;
             padding-top: 15px;
             border-top: 1px solid #ddd;
+            align-items: flex-end;
+        }
+
+        .message-inputs {
+            flex: 1;
+            min-width: 0;
         }
 
         .message-form textarea {
-            flex: 1;
-            min-width: 0;
+            display: block;
+            width: 100%;
             min-height: 55px;
             padding: 12px;
             resize: vertical;
@@ -194,6 +221,21 @@
             border-radius: 6px;
             font-family: Arial, sans-serif;
             font-size: 14px;
+        }
+
+        .file-field {
+            margin-top: 10px;
+        }
+
+        .file-field label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        .file-field input {
+            max-width: 100%;
+            font-size: 13px;
         }
 
         .send-button {
@@ -210,6 +252,14 @@
             text-align: center;
             margin: auto;
             padding: 30px;
+        }
+
+        .error-message {
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            border-radius: 5px;
+            background: #fce8e8;
+            color: #9c2525;
         }
 
         .footer {
@@ -255,6 +305,15 @@
             .message {
                 max-width: 90%;
             }
+
+            .message-form {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .send-button {
+                align-self: flex-end;
+            }
         }
     </style>
 </head>
@@ -273,6 +332,7 @@
 
             <form action="{% url 'logout' %}" method="post">
                 {% csrf_token %}
+
                 <button type="submit" class="logout-button">
                     Выйти
                 </button>
@@ -288,14 +348,18 @@
                 <h3>Мои чаты</h3>
 
                 {% for chat in chat_list %}
+
                     <a
                         href="{% url 'home' %}?chat={{ chat.id }}"
                         class="chat-link {% if selected_chat and selected_chat.id == chat.id %}active{% endif %}"
                     >
                         {{ chat.name }}
                     </a>
+
                 {% empty %}
+
                     <p>У вас пока нет переписок.</p>
+
                 {% endfor %}
             </section>
 
@@ -303,13 +367,17 @@
                 <h3>Сотрудники</h3>
 
                 {% for employee in employees %}
+
                     <div class="employee">
 
                         <span class="employee-name">
                             {{ employee.get_full_name|default:employee.username }}
                         </span>
 
-                        <form action="{% url 'home' %}" method="post">
+                        <form
+                            action="{% url 'home' %}"
+                            method="post"
+                        >
                             {% csrf_token %}
 
                             <input
@@ -332,8 +400,11 @@
                             </button>
                         </form>
                     </div>
+
                 {% empty %}
+
                     <p>Другие сотрудники не найдены.</p>
+
                 {% endfor %}
 
             </section>
@@ -341,6 +412,14 @@
         </aside>
 
         <section class="chat-area">
+
+            {% if messages %}
+                {% for notice in messages %}
+                    <div class="error-message">
+                        {{ notice }}
+                    </div>
+                {% endfor %}
+            {% endif %}
 
             {% if selected_chat %}
 
@@ -376,7 +455,22 @@
                                 {{ message.sender.get_full_name|default:message.sender.username }}
                             </div>
 
-                            <div class="message-text">{{ message.text }}</div>
+                            {% if message.text %}
+                                <div class="message-text">
+                                    {{ message.text }}
+                                </div>
+                            {% endif %}
+
+                            {% for attachment in message.attachments.all %}
+                                <div class="attachment-list">
+                                    <a
+                                        class="attachment-link"
+                                        href="{% url 'download_attachment' attachment.id %}"
+                                    >
+                                        Скачать файл: {{ attachment.file.name }}
+                                    </a>
+                                </div>
+                            {% endfor %}
 
                             <div class="message-time">
                                 {{ message.created_at|date:"d.m.Y H:i" }}
@@ -398,6 +492,7 @@
                 <form
                     action="{% url 'home' %}"
                     method="post"
+                    enctype="multipart/form-data"
                     class="message-form"
                 >
                     {% csrf_token %}
@@ -414,16 +509,36 @@
                         value="{{ selected_chat.id }}"
                     >
 
-                    <textarea
-                        name="text"
-                        placeholder="Введите сообщение..."
-                        maxlength="5000"
-                        required
-                    ></textarea>
+                    <div class="message-inputs">
 
-                    <button type="submit" class="send-button">
+                        <textarea
+                            name="text"
+                            placeholder="Введите сообщение..."
+                            maxlength="5000"
+                        ></textarea>
+
+                        <div class="file-field">
+                            <label for="attachment">
+                                Прикрепить файл (до 10 МБ)
+                            </label>
+
+                            <input
+                                type="file"
+                                id="attachment"
+                                name="attachment"
+                                accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png"
+                            >
+                        </div>
+
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="send-button"
+                    >
                         Отправить
                     </button>
+
                 </form>
 
             {% else %}
@@ -448,6 +563,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+
             const messagesContainer =
                 document.getElementById('messages');
 
@@ -458,12 +574,14 @@
                 return;
             }
 
-            const apiUrl = messagesContainer.dataset.apiUrl;
+            const apiUrl =
+                messagesContainer.dataset.apiUrl;
 
             let lastResponse = null;
             let isLoading = false;
 
             function createMessageElement(message) {
+
                 const messageBox =
                     document.createElement('div');
 
@@ -478,11 +596,55 @@
                 sender.className = 'message-sender';
                 sender.textContent = message.sender;
 
-                const text =
-                    document.createElement('div');
+                messageBox.appendChild(sender);
 
-                text.className = 'message-text';
-                text.textContent = message.text;
+                if (message.text) {
+
+                    const text =
+                        document.createElement('div');
+
+                    text.className = 'message-text';
+                    text.textContent = message.text;
+
+                    messageBox.appendChild(text);
+                }
+
+                if (
+                    message.attachments &&
+                    message.attachments.length > 0
+                ) {
+
+                    const attachmentList =
+                        document.createElement('div');
+
+                    attachmentList.className =
+                        'attachment-list';
+
+                    message.attachments.forEach(
+                        function (attachment) {
+
+                            const link =
+                                document.createElement('a');
+
+                            link.className =
+                                'attachment-link';
+
+                            link.href = attachment.url;
+
+                            link.textContent =
+                                'Скачать файл: ' +
+                                attachment.name;
+
+                            attachmentList.appendChild(
+                                link
+                            );
+                        }
+                    );
+
+                    messageBox.appendChild(
+                        attachmentList
+                    );
+                }
 
                 const time =
                     document.createElement('div');
@@ -490,14 +652,13 @@
                 time.className = 'message-time';
                 time.textContent = message.created_at;
 
-                messageBox.appendChild(sender);
-                messageBox.appendChild(text);
                 messageBox.appendChild(time);
 
                 return messageBox;
             }
 
             function displayMessages(messages) {
+
                 const distanceFromBottom =
                     messagesContainer.scrollHeight -
                     messagesContainer.scrollTop -
@@ -511,23 +672,32 @@
                     document.createDocumentFragment();
 
                 if (messages.length === 0) {
+
                     const empty =
                         document.createElement('div');
 
                     empty.className = 'empty-state';
+
                     empty.textContent =
                         'Сообщений пока нет. Напишите первое сообщение.';
 
                     fragment.appendChild(empty);
+
                 } else {
-                    messages.forEach(function (message) {
-                        fragment.appendChild(
-                            createMessageElement(message)
-                        );
-                    });
+
+                    messages.forEach(
+                        function (message) {
+
+                            fragment.appendChild(
+                                createMessageElement(message)
+                            );
+                        }
+                    );
                 }
 
-                messagesContainer.replaceChildren(fragment);
+                messagesContainer.replaceChildren(
+                    fragment
+                );
 
                 if (shouldScroll) {
                     messagesContainer.scrollTop =
@@ -536,6 +706,7 @@
             }
 
             async function updateMessages() {
+
                 if (isLoading || document.hidden) {
                     return;
                 }
@@ -543,11 +714,15 @@
                 isLoading = true;
 
                 try {
-                    const response = await fetch(apiUrl, {
-                        method: 'GET',
-                        credentials: 'same-origin',
-                        cache: 'no-store'
-                    });
+
+                    const response = await fetch(
+                        apiUrl,
+                        {
+                            method: 'GET',
+                            credentials: 'same-origin',
+                            cache: 'no-store'
+                        }
+                    );
 
                     if (!response.ok) {
                         throw new Error(
@@ -567,7 +742,9 @@
                         JSON.stringify(data.messages);
 
                     if (currentResponse !== lastResponse) {
+
                         displayMessages(data.messages);
+
                         lastResponse = currentResponse;
                     }
 
@@ -575,6 +752,7 @@
                         'Сообщения обновляются автоматически';
 
                 } catch (error) {
+
                     statusElement.textContent =
                         'Не удалось обновить сообщения. Повторная попытка через 3 секунды.';
 
@@ -595,6 +773,7 @@
             document.addEventListener(
                 'visibilitychange',
                 function () {
+
                     if (!document.hidden) {
                         updateMessages();
                     }

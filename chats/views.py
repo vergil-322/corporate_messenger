@@ -1,21 +1,39 @@
 
+from pathlib import Path
+
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import JsonResponse
-from django.shortcuts import (
-    render,
-    redirect,
-    get_object_or_404
-)
+from django.http import FileResponse, JsonResponse
+from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
-from .models import Chat, ChatParticipant, Message
+from .models import (
+    Chat,
+    ChatParticipant,
+    Message,
+    MessageAttachment,
+)
 
 
 User = get_user_model()
+
+MAX_FILE_SIZE = 10 * 1024 * 1024
+
+ALLOWED_EXTENSIONS = {
+    '.pdf',
+    '.doc',
+    '.docx',
+    '.xls',
+    '.xlsx',
+    '.txt',
+    '.jpg',
+    '.jpeg',
+    '.png',
+}
 
 
 @login_required(login_url='login')
@@ -24,6 +42,7 @@ def home(request):
     if request.method == 'POST':
         action = request.POST.get('action')
 
+        # Создание личного чата
         if action == 'create_chat':
             user_id = request.POST.get('user_id', '')
 
@@ -81,9 +100,11 @@ def home(request):
                         f"{reverse('home')}?chat={chat.pk}"
                     )
 
+        # Отправка сообщения с файлом или без него
         elif action == 'send_message':
             chat_id = request.POST.get('chat_id', '')
             text = request.POST.get('text', '').strip()
+            uploaded_file = request.FILES.get('attachment')
 
             if chat_id.isdecimal():
                 chat = Chat.objects.filter(
@@ -92,25 +113,62 @@ def home(request):
                 ).first()
 
                 if chat:
-                    if text and len(text) <= 5000:
-                        Message.objects.create(
-                            chat=chat,
-                            sender=request.user,
-                            text=text
-                        )
-
-                    return redirect(
+                    chat_url = (
                         f"{reverse('home')}?chat={chat.pk}"
                     )
 
+                    if len(text) > 5000:
+                        messages.error(
+                            request,
+                            'Сообщение слишком длинное.'
+                        )
+                        return redirect(chat_url)
+
+                    if uploaded_file:
+                        extension = Path(
+                            uploaded_file.name
+                        ).suffix.lower()
+
+                        if extension not in ALLOWED_EXTENSIONS:
+                            messages.error(
+                                request,
+                                'Недопустимый формат файла.'
+                            )
+                            return redirect(chat_url)
+
+                        if uploaded_file.size > MAX_FILE_SIZE:
+                            messages.error(
+                                request,
+                                'Размер файла превышает 10 МБ.'
+                            )
+                            return redirect(chat_url)
+
+                    if text or uploaded_file:
+                        with transaction.atomic():
+                            message = Message.objects.create(
+                                chat=chat,
+                                sender=request.user,
+                                text=text
+                            )
+
+                            if uploaded_file:
+                                MessageAttachment.objects.create(
+                                    message=message,
+                                    file=uploaded_file
+                                )
+
+                    return redirect(chat_url)
+
         return redirect('home')
 
+    # Получение списка сотрудников
     employees = User.objects.filter(
         is_active=True
     ).exclude(
         pk=request.user.pk
     ).order_by('first_name', 'username')
 
+    # Получение чатов пользователя
     chats = Chat.objects.filter(
         participants__user=request.user
     ).distinct().prefetch_related(
@@ -142,6 +200,7 @@ def home(request):
             'is_group': chat.is_group
         })
 
+    # Определение выбранного чата
     selected_chat = None
     chat_messages = []
 
@@ -157,10 +216,14 @@ def home(request):
             pk=chat_list[0]['id']
         ).first()
 
+    # Загрузка истории сообщений
     if selected_chat:
-        recent_messages = selected_chat.messages.select_related(
-            'sender'
-        ).order_by('-created_at')[:100]
+        recent_messages = (
+            selected_chat.messages
+            .select_related('sender')
+            .prefetch_related('attachments')
+            .order_by('-created_at')[:100]
+        )
 
         chat_messages = list(reversed(recent_messages))
 
@@ -183,9 +246,10 @@ def chat_messages_api(request, chat_id):
     )
 
     recent_messages = list(
-        chat.messages.select_related(
-            'sender'
-        ).order_by('-created_at')[:100]
+        chat.messages
+        .select_related('sender')
+        .prefetch_related('attachments')
+        .order_by('-created_at')[:100]
     )
 
     recent_messages.reverse()
@@ -198,6 +262,18 @@ def chat_messages_api(request, chat_id):
             or message.sender.username
         )
 
+        attachments = []
+
+        for attachment in message.attachments.all():
+            attachments.append({
+                'id': attachment.pk,
+                'name': Path(attachment.file.name).name,
+                'url': reverse(
+                    'download_attachment',
+                    args=[attachment.pk]
+                )
+            })
+
         messages_data.append({
             'id': message.pk,
             'sender': sender_name,
@@ -207,7 +283,8 @@ def chat_messages_api(request, chat_id):
             ).strftime('%d.%m.%Y %H:%M'),
             'is_own': (
                 message.sender_id == request.user.pk
-            )
+            ),
+            'attachments': attachments
         })
 
     response = JsonResponse({
@@ -217,3 +294,22 @@ def chat_messages_api(request, chat_id):
     response['Cache-Control'] = 'no-store'
 
     return response
+
+
+@login_required(login_url='login')
+@require_GET
+def download_attachment(request, attachment_id):
+
+    attachment = get_object_or_404(
+        MessageAttachment,
+        pk=attachment_id,
+        message__chat__participants__user=request.user
+    )
+
+    filename = Path(attachment.file.name).name
+
+    return FileResponse(
+        attachment.file.open('rb'),
+        as_attachment=True,
+        filename=filename
+    )
