@@ -9,6 +9,8 @@ from chats.views import (
     download_attachment,
 )
 
+from chats.export_history import export_chat_history
+
 
 urlpatterns = [
     path(
@@ -43,6 +45,12 @@ urlpatterns = [
         'attachments/<int:attachment_id>/download/',
         download_attachment,
         name='download_attachment'
+    ),
+
+    path(
+        'chats/<int:chat_id>/export/<str:file_format>/',
+        export_chat_history,
+        name='export_chat_history'
     ),
 
     path(

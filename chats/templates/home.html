@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Корпоративный мессенджер</title>
 
     <style>
@@ -126,7 +125,28 @@
         .chat-title {
             margin: 0;
             padding-bottom: 15px;
+        }
+
+        .chat-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 15px;
             border-bottom: 1px solid #ddd;
+        }
+
+        .export-button {
+            display: inline-block;
+            padding: 9px 14px;
+            border-radius: 6px;
+            background: #253858;
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .export-button:hover {
+            background: #3a5279;
         }
 
         .connection-status {
@@ -332,7 +352,6 @@
 
             <form action="{% url 'logout' %}" method="post">
                 {% csrf_token %}
-
                 <button type="submit" class="logout-button">
                     Выйти
                 </button>
@@ -348,18 +367,14 @@
                 <h3>Мои чаты</h3>
 
                 {% for chat in chat_list %}
-
                     <a
                         href="{% url 'home' %}?chat={{ chat.id }}"
                         class="chat-link {% if selected_chat and selected_chat.id == chat.id %}active{% endif %}"
                     >
                         {{ chat.name }}
                     </a>
-
                 {% empty %}
-
                     <p>У вас пока нет переписок.</p>
-
                 {% endfor %}
             </section>
 
@@ -367,17 +382,13 @@
                 <h3>Сотрудники</h3>
 
                 {% for employee in employees %}
-
                     <div class="employee">
 
                         <span class="employee-name">
                             {{ employee.get_full_name|default:employee.username }}
                         </span>
 
-                        <form
-                            action="{% url 'home' %}"
-                            method="post"
-                        >
+                        <form action="{% url 'home' %}" method="post">
                             {% csrf_token %}
 
                             <input
@@ -400,11 +411,8 @@
                             </button>
                         </form>
                     </div>
-
                 {% empty %}
-
                     <p>Другие сотрудники не найдены.</p>
-
                 {% endfor %}
 
             </section>
@@ -431,6 +439,52 @@
                     {% endfor %}
                 </h3>
 
+                {% if request.user.is_superuser %}
+
+                    <div class="chat-tools">
+                        <a
+                            class="export-button"
+                            href="{% url 'export_chat_history' selected_chat.id 'docx' %}"
+                        >
+                            Скачать DOCX
+                        </a>
+
+                        <a
+                            class="export-button"
+                            href="{% url 'export_chat_history' selected_chat.id 'xlsx' %}"
+                        >
+                            Скачать XLSX
+                        </a>
+                    </div>
+
+                {% else %}
+
+                    {% for user_group in request.user.groups.all %}
+
+                        {% if user_group.name == 'Администратор' or user_group.name == 'Руководитель' %}
+
+                            <div class="chat-tools">
+                                <a
+                                    class="export-button"
+                                    href="{% url 'export_chat_history' selected_chat.id 'docx' %}"
+                                >
+                                    Скачать DOCX
+                                </a>
+
+                                <a
+                                    class="export-button"
+                                    href="{% url 'export_chat_history' selected_chat.id 'xlsx' %}"
+                                >
+                                    Скачать XLSX
+                                </a>
+                            </div>
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                {% endif %}
+
                 <div
                     class="connection-status"
                     id="connection-status"
@@ -456,9 +510,7 @@
                             </div>
 
                             {% if message.text %}
-                                <div class="message-text">
-                                    {{ message.text }}
-                                </div>
+                                <div class="message-text">{{ message.text }}</div>
                             {% endif %}
 
                             {% for attachment in message.attachments.all %}
@@ -574,35 +626,26 @@
                 return;
             }
 
-            const apiUrl =
-                messagesContainer.dataset.apiUrl;
+            const apiUrl = messagesContainer.dataset.apiUrl;
 
             let lastResponse = null;
             let isLoading = false;
 
             function createMessageElement(message) {
 
-                const messageBox =
-                    document.createElement('div');
+                const messageBox = document.createElement('div');
 
                 messageBox.className =
-                    message.is_own
-                        ? 'message own'
-                        : 'message';
+                    message.is_own ? 'message own' : 'message';
 
-                const sender =
-                    document.createElement('div');
-
+                const sender = document.createElement('div');
                 sender.className = 'message-sender';
                 sender.textContent = message.sender;
 
                 messageBox.appendChild(sender);
 
                 if (message.text) {
-
-                    const text =
-                        document.createElement('div');
-
+                    const text = document.createElement('div');
                     text.className = 'message-text';
                     text.textContent = message.text;
 
@@ -613,42 +656,26 @@
                     message.attachments &&
                     message.attachments.length > 0
                 ) {
-
                     const attachmentList =
                         document.createElement('div');
 
-                    attachmentList.className =
-                        'attachment-list';
+                    attachmentList.className = 'attachment-list';
 
-                    message.attachments.forEach(
-                        function (attachment) {
+                    message.attachments.forEach(function (attachment) {
 
-                            const link =
-                                document.createElement('a');
+                        const link = document.createElement('a');
+                        link.className = 'attachment-link';
+                        link.href = attachment.url;
+                        link.textContent =
+                            'Скачать файл: ' + attachment.name;
 
-                            link.className =
-                                'attachment-link';
+                        attachmentList.appendChild(link);
+                    });
 
-                            link.href = attachment.url;
-
-                            link.textContent =
-                                'Скачать файл: ' +
-                                attachment.name;
-
-                            attachmentList.appendChild(
-                                link
-                            );
-                        }
-                    );
-
-                    messageBox.appendChild(
-                        attachmentList
-                    );
+                    messageBox.appendChild(attachmentList);
                 }
 
-                const time =
-                    document.createElement('div');
-
+                const time = document.createElement('div');
                 time.className = 'message-time';
                 time.textContent = message.created_at;
 
@@ -668,36 +695,25 @@
                     lastResponse === null ||
                     distanceFromBottom < 100;
 
-                const fragment =
-                    document.createDocumentFragment();
+                const fragment = document.createDocumentFragment();
 
                 if (messages.length === 0) {
-
-                    const empty =
-                        document.createElement('div');
-
+                    const empty = document.createElement('div');
                     empty.className = 'empty-state';
-
                     empty.textContent =
                         'Сообщений пока нет. Напишите первое сообщение.';
 
                     fragment.appendChild(empty);
 
                 } else {
-
-                    messages.forEach(
-                        function (message) {
-
-                            fragment.appendChild(
-                                createMessageElement(message)
-                            );
-                        }
-                    );
+                    messages.forEach(function (message) {
+                        fragment.appendChild(
+                            createMessageElement(message)
+                        );
+                    });
                 }
 
-                messagesContainer.replaceChildren(
-                    fragment
-                );
+                messagesContainer.replaceChildren(fragment);
 
                 if (shouldScroll) {
                     messagesContainer.scrollTop =
@@ -714,15 +730,11 @@
                 isLoading = true;
 
                 try {
-
-                    const response = await fetch(
-                        apiUrl,
-                        {
-                            method: 'GET',
-                            credentials: 'same-origin',
-                            cache: 'no-store'
-                        }
-                    );
+                    const response = await fetch(apiUrl, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        cache: 'no-store'
+                    });
 
                     if (!response.ok) {
                         throw new Error(
@@ -742,9 +754,7 @@
                         JSON.stringify(data.messages);
 
                     if (currentResponse !== lastResponse) {
-
                         displayMessages(data.messages);
-
                         lastResponse = currentResponse;
                     }
 
@@ -773,7 +783,6 @@
             document.addEventListener(
                 'visibilitychange',
                 function () {
-
                     if (!document.hidden) {
                         updateMessages();
                     }
